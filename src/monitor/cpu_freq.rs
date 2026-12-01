@@ -4,7 +4,9 @@
 use std::fs;
 use sysinfo::System;
 
+/// Reads CPU frequency from the platform or sysinfo.
 pub struct CpuFreqMonitor {
+    /// System snapshot used for the cross-platform fallback.
     sys: System,
 }
 
@@ -15,6 +17,7 @@ impl Default for CpuFreqMonitor {
 }
 
 impl CpuFreqMonitor {
+    /// Initializes the CPU frequency snapshot.
     #[must_use]
     pub fn new() -> Self {
         let mut sys = System::new();

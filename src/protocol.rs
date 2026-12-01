@@ -1,6 +1,8 @@
 //! USB HID packet representation and serialization for Segotep Digital coolers.
 
+/// USB vendor identifier for supported coolers.
 pub const VENDOR_ID: u16 = 0x1A86;
+/// USB product identifier for supported coolers.
 pub const PRODUCT_ID: u16 = 0xA001;
 
 /// Default model ID (3 for Ice Moon / 1 for standard digital)
@@ -11,9 +13,12 @@ pub const MAGIC_HEADER: [u8; 2] = [0xDC, 0xDD];
 
 /// Screen control constants
 pub const SCREEN_STATE_ON: u8 = 0x00;
+/// Screen control byte that turns the display off.
 pub const SCREEN_STATE_OFF: u8 = 0x0E;
+/// Flash control byte for disabling the flash effect.
 pub const FLASH_VALUE1_OFF: u8 = 0x0F;
 
+/// Telemetry and display settings serialized into a cooler HID report.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SegotepPacket {
     /// Device model ID (auto-detected from hardware report or fallback)

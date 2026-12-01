@@ -13,15 +13,23 @@ use crate::protocol::{PRODUCT_ID, SegotepPacket, VENDOR_ID};
 /// Device capabilities and status received from device input reports.
 #[derive(Debug, Clone, Copy)]
 pub struct DeviceInfo {
+    /// Hardware model identifier reported by the cooler.
     pub model_id: u8,
+    /// Bit mask of capabilities reported by the cooler.
     pub capability_mask: u8,
+    /// Whether the cooler supports Fahrenheit display.
     pub is_fahrenheit_capable: bool,
 }
 
+/// Manages the HID connection to a Segotep cooler.
 pub struct SegotepDevice {
+    /// HID subsystem used to discover and open the device.
     api: HidApi,
+    /// Open HID handle, if connected.
     device: Option<HidDevice>,
+    /// USB vendor identifier used for discovery.
     vendor_id: u16,
+    /// USB product identifier used for discovery.
     product_id: u16,
 }
 

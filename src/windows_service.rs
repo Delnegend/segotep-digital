@@ -35,27 +35,42 @@ use crate::protocol::SegotepPacket;
 #[cfg(target_os = "windows")]
 use crate::{SegotepDevice, SystemTelemetry};
 
+/// Null-terminated internal name registered with the Service Control Manager.
 #[cfg(target_os = "windows")]
 static SERVICE_NAME: &[u8] = b"SegotepDigitalService\0";
+/// Null-terminated display name shown in Windows service management tools.
 #[cfg(target_os = "windows")]
 static SERVICE_DISPLAY_NAME: &[u8] = b"Segotep Digital Cooler Service\0";
 
+/// Whether the service telemetry loop should continue running.
 #[cfg(target_os = "windows")]
 static SERVICE_RUNNING_FLAG: AtomicBool = AtomicBool::new(true);
+/// Service status handle shared with the control callback after registration.
 #[cfg(target_os = "windows")]
 static SERVICE_STATUS_HANDLE_VAL: AtomicPtr<c_void> = AtomicPtr::new(null_mut());
 
+/// Device and display settings passed from the dispatcher to the service entry point.
 #[derive(Clone, Copy)]
 struct ServiceConfig {
+    /// Delay between telemetry updates, in milliseconds.
     interval_ms: u64,
+    /// Cooler model identifier included in display packets.
     model_id: u8,
+    /// Whether the cooler displays temperatures in Fahrenheit.
     fahrenheit: bool,
+    /// USB vendor identifier used to locate the cooler.
     vid: u16,
+    /// USB product identifier used to locate the cooler.
     pid: u16,
 }
 
+/// Settings supplied before the Service Control Manager invokes the entry point.
 static SERVICE_CONFIG: Mutex<Option<ServiceConfig>> = Mutex::new(None);
 
+/// Installs or updates the auto-start service and starts it with the supplied settings.
+///
+/// Returns an error if the executable path or service configuration cannot be obtained,
+/// installed, updated, or started.
 #[cfg(target_os = "windows")]
 pub fn install_service(
     interval_ms: u64,
@@ -182,6 +197,9 @@ pub fn install_service(
     }
 }
 
+/// Stops and removes the service, succeeding if it is already absent.
+///
+/// Returns an error if the service manager cannot be opened or removal fails.
 #[cfg(target_os = "windows")]
 pub fn uninstall_service() -> Result<(), String> {
     unsafe {
@@ -227,6 +245,9 @@ pub fn uninstall_service() -> Result<(), String> {
     }
 }
 
+/// Registers the service dispatcher with the device and display settings to use.
+///
+/// Returns an error if the settings lock or Windows service dispatcher fails.
 #[cfg(target_os = "windows")]
 pub fn run_service(
     interval_ms: u64,
@@ -272,6 +293,7 @@ pub fn run_service(
     Ok(())
 }
 
+/// Handles stop and shutdown requests from the Service Control Manager.
 #[cfg(target_os = "windows")]
 unsafe extern "system" fn service_handler(
     dw_control: u32,
@@ -303,6 +325,7 @@ unsafe extern "system" fn service_handler(
     }
 }
 
+/// Runs the service telemetry loop and reports its state to Windows.
 #[cfg(target_os = "windows")]
 unsafe extern "system" fn service_main(
     _dw_num_service_args: c_ulong,

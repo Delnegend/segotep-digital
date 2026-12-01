@@ -17,33 +17,47 @@ use windows_sys::Win32::Storage::FileSystem::{
 #[cfg(target_os = "windows")]
 use windows_sys::Win32::System::IO::DeviceIoControl;
 
+/// PawnIO device type bits used in control codes.
 #[cfg(target_os = "windows")]
 const DEVICE_TYPE: u32 = 41394 << 16;
+/// Control code for loading a signed PawnIO module.
 #[cfg(target_os = "windows")]
 const IOCTL_PIO_LOAD_BINARY: u32 = DEVICE_TYPE | (0x821 << 2);
+/// Control code for invoking a loaded PawnIO function.
 #[cfg(target_os = "windows")]
 const IOCTL_PIO_EXECUTE_FN: u32 = DEVICE_TYPE | (0x841 << 2);
+/// Size of the function name field in an execute request.
 #[cfg(target_os = "windows")]
 const FN_NAME_LENGTH: usize = 32;
 
 // Embedded signed PawnIO bytecode modules
+/// Signed AMD family 17h sensor access module.
 #[cfg(target_os = "windows")]
 static AMD_FAMILY17_BIN: &[u8] = include_bytes!("../resources/AMDFamily17.bin");
+/// Signed Intel model-specific register access module.
 #[cfg(target_os = "windows")]
 static INTEL_MSR_BIN: &[u8] = include_bytes!("../resources/IntelMSR.bin");
 
+/// AMD thermal control register containing the current temperature.
 #[cfg(target_os = "windows")]
 const F17H_M01H_THM_TCON_CUR_TMP: u32 = 0x0005_9800;
+/// AMD temperature range selection bit.
 #[cfg(target_os = "windows")]
 const F17H_TEMP_RANGE_SEL_MASK: u32 = 0x0008_0000;
+/// AMD temperature junction selection bits.
 #[cfg(target_os = "windows")]
 const F17H_TEMP_TJ_SEL_MASK: u32 = 0x0003_0000;
 
+/// Connection to the PawnIO driver and its CPU-specific sensor module.
 #[cfg(target_os = "windows")]
 pub struct WindowsPawnIoDriver {
+    /// Open device handle, or an invalid handle when disconnected.
     handle: HANDLE,
+    /// Whether the AMD sensor module was loaded.
     is_amd: bool,
+    /// Whether the Intel sensor module was loaded.
     is_intel: bool,
+    /// Whether a CPU-specific module was loaded successfully.
     initialized: bool,
 }
 
@@ -56,6 +70,7 @@ impl Default for WindowsPawnIoDriver {
 
 #[cfg(target_os = "windows")]
 impl WindowsPawnIoDriver {
+    /// Attempts to connect to PawnIO and load a supported CPU module.
     #[must_use]
     pub fn new() -> Self {
         let mut driver = Self {
@@ -69,6 +84,7 @@ impl WindowsPawnIoDriver {
         driver
     }
 
+    /// Opens the driver if necessary and initializes its sensor module.
     fn try_connect(&mut self) -> bool {
         if self.handle != INVALID_HANDLE_VALUE {
             return true;
@@ -101,6 +117,7 @@ impl WindowsPawnIoDriver {
         true
     }
 
+    /// Tries the AMD module followed by the Intel module.
     #[allow(clippy::as_conversions, clippy::cast_possible_truncation)]
     fn initialize_modules(&mut self) {
         if self.handle == INVALID_HANDLE_VALUE {
@@ -150,6 +167,9 @@ impl WindowsPawnIoDriver {
         }
     }
 
+    /// Reads an AMD system management network register by address.
+    ///
+    /// Returns `None` if the AMD module or register read is unavailable.
     #[allow(
         clippy::as_conversions,
         clippy::cast_possible_truncation,

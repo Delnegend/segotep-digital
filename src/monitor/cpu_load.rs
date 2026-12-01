@@ -10,13 +10,19 @@ use windows_sys::Win32::Foundation::FILETIME;
 #[cfg(target_os = "windows")]
 use windows_sys::Win32::System::Threading::GetSystemTimes;
 
+/// Tracks CPU utilization between successive samples.
 pub struct CpuLoadMonitor {
+    /// Cross-platform system snapshot used as a fallback.
     sys: System,
+    /// Previous Linux total and working CPU times.
     #[cfg(target_os = "linux")]
     last_stat: Option<(u64, u64)>, // (total_time, work_time)
+    /// Previous Windows total and idle CPU times.
     #[cfg(target_os = "windows")]
     last_win_times: Option<(u64, u64)>, // (total_time, idle_time)
+    /// Time of the previous utilization update.
     last_timestamp: Instant,
+    /// Most recently calculated utilization percentage.
     last_pct: u8,
 }
 
@@ -27,6 +33,7 @@ impl Default for CpuLoadMonitor {
 }
 
 impl CpuLoadMonitor {
+    /// Initializes the CPU utilization sampler.
     #[must_use]
     pub fn new() -> Self {
         let mut sys = System::new();
@@ -145,11 +152,13 @@ fn read_proc_stat_cpu() -> Option<(u64, u64)> {
     Some((total, work))
 }
 
+/// Combines the high and low halves of a Windows time value.
 #[cfg(target_os = "windows")]
 fn filetime_to_u64(ft: FILETIME) -> u64 {
     (u64::from(ft.dwHighDateTime) << 32) | u64::from(ft.dwLowDateTime)
 }
 
+/// Reads cumulative Windows CPU total and idle times.
 #[cfg(target_os = "windows")]
 fn read_windows_cpu_times() -> Option<(u64, u64)> {
     let mut idle_time = FILETIME {

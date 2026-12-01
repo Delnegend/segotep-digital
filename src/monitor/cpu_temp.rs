@@ -8,9 +8,12 @@ use sysinfo::Components;
 #[cfg(target_os = "linux")]
 use tracing::debug;
 
+/// Reads CPU temperature from a hardware sensor or sysinfo.
 pub struct CpuTempMonitor {
+    /// Linux hardware sensor path, when discovered.
     #[cfg(target_os = "linux")]
     direct_sensor_path: Option<PathBuf>,
+    /// Component sensor snapshot used as a fallback.
     components: Components,
 }
 
@@ -21,6 +24,7 @@ impl Default for CpuTempMonitor {
 }
 
 impl CpuTempMonitor {
+    /// Discovers CPU temperature sensors and initializes the component snapshot.
     #[must_use]
     pub fn new() -> Self {
         #[cfg(target_os = "linux")]

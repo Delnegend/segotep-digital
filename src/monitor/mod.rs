@@ -1,11 +1,17 @@
 //! Hardware telemetry collection for Linux and Windows.
 
+/// CPU frequency collection.
 pub mod cpu_freq;
+/// CPU utilization collection.
 pub mod cpu_load;
+/// CPU package power collection.
 pub mod cpu_power;
+/// CPU temperature collection.
 pub mod cpu_temp;
+/// Windows performance counter and NVIDIA GPU providers.
 #[cfg(target_os = "windows")]
 pub mod windows_native;
+/// Windows direct hardware access through PawnIO.
 #[cfg(target_os = "windows")]
 pub mod windows_pawnio;
 
@@ -18,28 +24,45 @@ use windows_native::{WindowsNvmlGpuMonitor, WindowsPdhMonitor};
 #[cfg(target_os = "windows")]
 use windows_pawnio::WindowsPawnIoDriver;
 
+/// Collects CPU and platform-specific GPU telemetry.
 pub struct SystemTelemetry {
+    /// CPU temperature sensor provider.
     temp: CpuTempMonitor,
+    /// CPU utilization provider.
     load: CpuLoadMonitor,
+    /// CPU package power provider.
     power: CpuPowerMonitor,
+    /// CPU frequency provider.
     freq: CpuFreqMonitor,
+    /// Windows performance counter provider.
     #[cfg(target_os = "windows")]
     pdh_monitor: WindowsPdhMonitor,
+    /// NVIDIA GPU telemetry provider.
     #[cfg(target_os = "windows")]
     nvml_monitor: WindowsNvmlGpuMonitor,
+    /// Direct CPU sensor driver.
     #[cfg(target_os = "windows")]
     pawnio_driver: WindowsPawnIoDriver,
 }
 
+/// A snapshot of CPU and GPU readings; unavailable readings are zero.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct HardwareMetrics {
+    /// CPU temperature in degrees Celsius.
     pub cpu_temp: u8,
+    /// CPU utilization percentage.
     pub cpu_load: u8,
+    /// CPU package power in watts.
     pub cpu_power_watts: u16,
+    /// CPU clock frequency in MHz.
     pub cpu_clock_mhz: u16,
+    /// GPU temperature in degrees Celsius.
     pub gpu_temp: u8,
+    /// GPU utilization percentage.
     pub gpu_load: u8,
+    /// GPU power in watts.
     pub gpu_power_watts: u16,
+    /// GPU clock frequency in MHz.
     pub gpu_clock_mhz: u16,
 }
 
@@ -50,6 +73,7 @@ impl Default for SystemTelemetry {
 }
 
 impl SystemTelemetry {
+    /// Initializes the available telemetry providers.
     #[must_use]
     pub fn new() -> Self {
         Self {

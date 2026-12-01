@@ -1,3 +1,5 @@
+//! Command-line driver and Windows service entry point for Segotep coolers.
+
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread::sleep;
@@ -11,6 +13,7 @@ use segotep_digital::{PRODUCT_ID, SegotepDevice, SegotepPacket, SystemTelemetry,
 use tracing::{error, info, warn};
 use tracing_subscriber::EnvFilter;
 
+/// Command-line settings for device selection, display updates, and service management.
 #[derive(Parser, Debug)]
 #[command(
     name = "segotep-digital",
@@ -63,11 +66,13 @@ struct Args {
     service: bool,
 }
 
+/// Parses a hexadecimal USB identifier, falling back to `default` on invalid input.
 fn parse_hex_id(id_str: &str, default: u16) -> u16 {
     let clean = id_str.trim_start_matches("0x").trim_start_matches("0X");
     u16::from_str_radix(clean, 16).unwrap_or(default)
 }
 
+/// Initializes logging and dispatches the requested service or foreground driver action.
 fn main() {
     let args = Args::parse();
 
@@ -130,6 +135,7 @@ fn main() {
     run_driver(&args, vid, pid);
 }
 
+/// Samples telemetry and updates the selected cooler until shutdown or screen-off.
 fn run_driver(args: &Args, vid: u16, pid: u16) {
     info!("Starting Segotep Digital Driver");
     info!("Target Device: VID=0x{vid:04x}, PID=0x{pid:04x}");

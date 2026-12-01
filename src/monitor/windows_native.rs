@@ -12,23 +12,37 @@ use windows_sys::Win32::System::Performance::{
     PdhCollectQueryData, PdhGetFormattedCounterValue, PdhOpenQueryW,
 };
 
+/// Optional readings supplied by native Windows hardware providers.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct NativeHardwareSample {
+    /// CPU package power in watts.
     pub cpu_power_w: Option<u16>,
+    /// CPU clock frequency in MHz.
     pub cpu_clock_mhz: Option<u16>,
+    /// CPU utilization percentage.
     pub cpu_load_pct: Option<f32>,
+    /// GPU temperature in degrees Celsius.
     pub gpu_temp_c: Option<u8>,
+    /// GPU power in watts.
     pub gpu_power_w: Option<u16>,
+    /// GPU clock frequency in MHz.
     pub gpu_clock_mhz: Option<u16>,
+    /// GPU utilization percentage.
     pub gpu_load_pct: Option<f32>,
 }
 
+/// Collects CPU readings from Windows performance counters.
 #[cfg(target_os = "windows")]
 pub struct WindowsPdhMonitor {
+    /// Open PDH query, or null when unavailable.
     query: *mut c_void,
+    /// CPU package power counter handle.
     cpu_power_counter: *mut c_void,
+    /// CPU frequency counter handle.
     cpu_clock_counter: *mut c_void,
+    /// CPU utilization counter handle.
     cpu_util_counter: *mut c_void,
+    /// Whether the first post-initialization collection has completed.
     has_collected_first_sample: bool,
 }
 
@@ -41,6 +55,7 @@ impl Default for WindowsPdhMonitor {
 
 #[cfg(target_os = "windows")]
 impl WindowsPdhMonitor {
+    /// Opens and primes the available performance counters.
     #[must_use]
     pub fn new() -> Self {
         let mut monitor = Self {
@@ -54,6 +69,7 @@ impl WindowsPdhMonitor {
         monitor
     }
 
+    /// Opens the PDH query and registers its CPU counters.
     fn init(&mut self) {
         unsafe {
             let mut query: *mut c_void = std::ptr::null_mut();
@@ -91,6 +107,9 @@ impl WindowsPdhMonitor {
         }
     }
 
+    /// Returns CPU power in watts, clock in MHz, and utilization percentage.
+    ///
+    /// Individual readings are absent when their counters are unavailable.
     #[allow(
         clippy::cast_possible_truncation,
         clippy::cast_sign_loss,
@@ -185,28 +204,46 @@ impl Drop for WindowsPdhMonitor {
     }
 }
 
+/// NVML initialization entry point.
 type NvmlInitFn = unsafe extern "C" fn() -> u32;
+/// NVML shutdown entry point.
 type NvmlShutdownFn = unsafe extern "C" fn() -> u32;
+/// NVML entry point for counting devices.
 type NvmlDeviceGetCountFn = unsafe extern "C" fn(*mut u32) -> u32;
+/// NVML entry point for obtaining a device by index.
 type NvmlDeviceGetHandleByIndexFn = unsafe extern "C" fn(u32, *mut *mut c_void) -> u32;
+/// NVML entry point for reading device temperature.
 type NvmlDeviceGetTemperatureFn = unsafe extern "C" fn(*mut c_void, u32, *mut u32) -> u32;
+/// NVML entry point for reading device power usage.
 type NvmlDeviceGetPowerUsageFn = unsafe extern "C" fn(*mut c_void, *mut u32) -> u32;
+/// NVML entry point for reading a device clock frequency.
 type NvmlDeviceGetClockInfoFn = unsafe extern "C" fn(*mut c_void, u32, *mut u32) -> u32;
 
+/// NVML utilization rates returned by its C API.
 #[repr(C)]
 struct NvmlUtilization {
+    /// GPU utilization percentage.
     gpu: u32,
+    /// Memory utilization percentage.
     memory: u32,
 }
+/// NVML entry point for reading utilization rates.
 type NvmlDeviceGetUtilizationRatesFn =
     unsafe extern "C" fn(*mut c_void, *mut NvmlUtilization) -> u32;
 
+/// Reads metrics from the first NVIDIA GPU through NVML.
 pub struct WindowsNvmlGpuMonitor {
+    /// NVML device handle, or null when unavailable.
     device_handle: *mut c_void,
+    /// Optional temperature query entry point.
     get_temp: Option<NvmlDeviceGetTemperatureFn>,
+    /// Optional power query entry point.
     get_power: Option<NvmlDeviceGetPowerUsageFn>,
+    /// Optional clock query entry point.
     get_clock: Option<NvmlDeviceGetClockInfoFn>,
+    /// Optional utilization query entry point.
     get_utilization: Option<NvmlDeviceGetUtilizationRatesFn>,
+    /// Optional NVML shutdown entry point.
     shutdown_fn: Option<NvmlShutdownFn>,
 }
 
@@ -217,6 +254,7 @@ impl Default for WindowsNvmlGpuMonitor {
 }
 
 impl WindowsNvmlGpuMonitor {
+    /// Loads NVML and selects the first available GPU.
     #[must_use]
     #[allow(clippy::similar_names)]
     pub fn new() -> Self {
@@ -297,6 +335,7 @@ impl WindowsNvmlGpuMonitor {
         }
     }
 
+    /// Creates an inactive monitor with no device or entry points.
     const fn empty() -> Self {
         Self {
             device_handle: std::ptr::null_mut(),
@@ -308,6 +347,8 @@ impl WindowsNvmlGpuMonitor {
         }
     }
 
+    /// Returns GPU temperature in Celsius, power in watts, clock in MHz,
+    /// and utilization percentage, with unavailable readings omitted.
     #[allow(
         clippy::cast_possible_truncation,
         clippy::cast_precision_loss,

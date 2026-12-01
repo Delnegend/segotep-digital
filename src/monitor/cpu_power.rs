@@ -9,15 +9,21 @@ use std::time::Instant;
 #[cfg(target_os = "linux")]
 use tracing::debug;
 
+/// Estimates CPU package power from hardware energy counters.
 pub struct CpuPowerMonitor {
+    /// Linux energy counter path, when available.
     #[cfg(target_os = "linux")]
     energy_path: Option<PathBuf>,
+    /// Counter wraparound range in microjoules, when reported.
     #[cfg(target_os = "linux")]
     max_energy_range_uj: Option<u64>,
+    /// Previously sampled energy counter in microjoules.
     #[cfg(target_os = "linux")]
     last_energy_uj: u64,
+    /// Time of the previous energy sample.
     #[cfg(target_os = "linux")]
     last_timestamp: Instant,
+    /// Most recently calculated power in watts.
     last_calculated_watts: u16,
 }
 
@@ -28,6 +34,7 @@ impl Default for CpuPowerMonitor {
 }
 
 impl CpuPowerMonitor {
+    /// Discovers an energy source and initializes the sampler.
     #[must_use]
     #[allow(clippy::missing_const_for_fn)]
     pub fn new() -> Self {
@@ -108,6 +115,7 @@ impl CpuPowerMonitor {
     }
 }
 
+/// Reads a decimal unsigned integer from a sensor file.
 #[cfg(target_os = "linux")]
 fn read_u64_from_file(path: &Path) -> Option<u64> {
     fs::read_to_string(path)

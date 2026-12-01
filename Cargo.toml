@@ -52,3 +52,7 @@ panic_in_result_fn = "deny"
 panic = "deny"
 exit = "deny"
 as_conversions = "deny"
+missing_docs_in_private_items = "deny"
+
+[lints.rust]
+missing_docs = "deny"
