@@ -33,43 +33,13 @@ jobs:
   prepare:
     name: Prepare (bump, tag, push)
     needs: gate
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    outputs:
-      ref: ${{ steps.resolve.outputs.ref }}
-      version: ${{ steps.resolve.outputs.version }}
-      publish: ${{ steps.resolve.outputs.publish }}
-      skip: ${{ steps.resolve.outputs.skip }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          token: ${{ github.token }}
-          persist-credentials: true
-          fetch-depth: 0
-
-      - uses: dtolnay/rust-toolchain@686976e191b89faba57d3206551f0f330d8cb249 # stable
-      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
-
-      - name: Calculate Next SemVer
-        id: semver
-        uses: ietf-tools/semver-action@46feaa27e7375da0e3d602721e9fb9573598b880 # v1
-        with:
-          token: ${{ github.token }}
-          fallbackTag: v0.0.0
-          noNewCommitBehavior: silent
-          noVersionBumpBehavior: patch
-
-      - name: Bump, tag, and push
-        id: resolve
-        uses: Delnegend/actions/resolve-release@main  # nosemgrep
-        with:
-          ref: ${{ inputs.ref }}
-          dry-run: ${{ inputs.dry-run }}
-          gate-sha: ${{ github.sha }}
-          semver-bump: ${{ steps.semver.outputs.bump }}
-          semver-current: ${{ steps.semver.outputs.current }}
-          semver-next: ${{ steps.semver.outputs.next }}
-          semver-next-strict: ${{ steps.semver.outputs.nextStrict }}
+    uses: Delnegend/actions/.github/workflows/reusable-release-prepare.yml@main  # nosemgrep
+    permissions:
+      contents: write
+    with:
+      ref: ${{ inputs.ref }}
+      dry-run: ${{ inputs.dry-run }}
+      rust: stable
 
   build-linux:
     name: Build Linux (${{ matrix.target }})
@@ -99,6 +69,7 @@ jobs:
           tool: cross
 
       - name: Build Binary
+        shell: bash
         env:
           TARGET: ${{ matrix.target }}
           CARGO_PKG_VERSION: ${{ needs.prepare.outputs.version }}
@@ -155,8 +126,11 @@ jobs:
       - name: Resolve installer version
         id: installer
         shell: pwsh
+        env:
+          PUBLISH: ${{ needs.prepare.outputs.publish }}
+          VERSION: ${{ needs.prepare.outputs.version }}
         run: |
-          $version = "${{ needs.prepare.outputs.publish }}" -eq "true" ? "${{ needs.prepare.outputs.version }}" : "0.0.0"
+          $version = $env:PUBLISH -eq "true" ? $env:VERSION : "0.0.0"
           "version=$version" >> "$env:GITHUB_OUTPUT"
 
       - name: Build Windows Installer (WiX MSI)
@@ -175,20 +149,12 @@ jobs:
           path: installer/output/*.msi
           if-no-files-found: error
 
-  release:
-    name: Tag & Release
+  publish:
+    name: Publish Consolidated Release
     needs: [prepare, build-linux, build-windows]
     if: needs.prepare.outputs.skip != 'true'
     runs-on: ubuntu-slim
-    permissions:
-      contents: write
-
     steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          ref: ${{ needs.prepare.outputs.ref }}
-
       - name: Publish release
         uses: Delnegend/actions/publish-release@main  # nosemgrep
         with:
