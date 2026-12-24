@@ -6,7 +6,7 @@
 
 [![CI](https://badgers.space/github/checks/Delnegend/segotep-digital/main?corner_radius=0&label=build)](https://github.com/Delnegend/segotep-digital/actions)
 [![Release](https://badgers.space/github/release/Delnegend/segotep-digital?corner_radius=0&color=ea7233)](https://github.com/Delnegend/segotep-digital/releases)
-[![License](https://badgers.space/badge/license/MIT%20%7C%20Apache-2.0/007ec6?corner_radius=0)](LICENSE-MIT)
+[![License](https://badgers.space/badge/license/MIT%20%7C%20Apache-2.0/007ec6?corner_radius=0)](LICENSE)
 
 </div>
 
@@ -49,4 +49,4 @@ Either way the pump block shows CPU temperature within a second.
 
 ## License
 
-Dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option.
+Dual-licensed under [MIT or Apache-2.0](LICENSE), at your option.
